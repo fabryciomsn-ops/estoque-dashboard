@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador de Pedido MultCaixa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ferramenta comercial de chão de fábrica — direta, numérica, sem enfeite.
+   IDEA: a "ficha de pedido" da MultCaixa: itens à esquerda, resultado grande à direita como um visor.
+   PICTURE: o visor de resultado (lucro/prejuízo, margem, barra de composição do preço).
+   COLOUR and TYPE: azul MultCaixa #383f85 dominante, branco, verde/vermelho só para resultado; Inter Tight + Inter.
+   LAYOUT: faixa azul com logo e abas; simulador em 2 colunas (itens | visor), dados em tabelas editáveis. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f5fa,#0f1124);--card:light-dark(#fff,#181b36);--ink:light-dark(#151733,#e9eaf6);--mut:light-dark(#5b5f80,#a3a6c6);--line:light-dark(#dfe1ee,#2b2f55);--navy:#383f85;--navy2:#2a2f6a;--pos:light-dark(#0e7a45,#3fcf87);--neg:light-dark(#c62828,#ff6b6b);--warn:light-dark(#b26a00,#f2b544);--inp:light-dark(#fff,#11142b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+input,select,button{font:inherit;font-size:16px;color:var(--ink)}
+input,select{background:var(--inp);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:40px;width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid #7f88e8;outline-offset:1px}
+button{cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--card);padding:9px 14px;min-height:42px;font-weight:600}
+.btn-p{background:var(--navy);color:#fff;border-color:var(--navy)}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--navy);color:#fff;padding:14px max(4vw,16px) 0}
+.top .row{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;justify-content:space-between;max-width:1360px;margin:0 auto}
+.top img{height:44px;display:block}
+.top .tt{font:600 15px "Inter Tight";opacity:.85}
+.tabs{display:flex;gap:4px;max-width:1360px;margin:14px auto 0;overflow-x:auto}
+.tabs button{background:transparent;color:#dfe2ff;border:0;border-radius:10px 10px 0 0;padding:10px 18px;flex:none}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+main{max-width:1360px;margin:0 auto;padding:20px max(4vw,16px) 48px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.lbl{font-size:13px;color:var(--mut);display:block;margin-bottom:4px}
+.grid{display:grid;gap:12px}
+.g4{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+</style>
+<header class="top">
+  <div class="row">
+    <img id="logo" alt="MultCaixa" src="data:image/jpeg;base64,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">
+    <div class="tt">Simulador de custo e resultado do pedido</div>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="sim" aria-selected="true">Simulador do pedido</button>
+    <button role="tab" data-tab="ped" aria-selected="false">Pedidos salvos</button>
+    <button role="tab" data-tab="dados" aria-selected="false">Dados de custo</button>
+  </nav>
+</header>
+
+<main>
+<style>
+.sim{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;align-items:start}
+@media(max-width:1180px){.sim{grid-template-columns:minmax(0,1fr)}}
+.visor{position:sticky;top:12px}
+@media(max-width:1180px){.visor{position:static}}
+.hdr{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:12px}
+table{border-collapse:collapse;width:100%}
+th{font:600 12.5px Inter;color:var(--mut);text-align:left;padding:6px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:6px;border-bottom:1px solid var(--line);vertical-align:middle}
+.items td input,.items td select{min-height:38px;padding:6px 8px}
+.items td{font-size:13.5px;padding:6px 4px}.items th{padding:6px 4px}.items .q{width:56px}.items .pr{width:90px}.items select{min-width:142px}@media(min-width:601px){.items td input,.items td select{font-size:14px}}
+.chip{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.c-pos{background:color-mix(in srgb,var(--pos) 15%,transparent);color:var(--pos)}
+.c-neg{background:color-mix(in srgb,var(--neg) 15%,transparent);color:var(--neg)}
+.c-warn{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.x{border:0;background:transparent;color:var(--mut);min-height:36px;padding:4px 8px;font-size:18px}
+.sub{font-size:12.5px;color:var(--mut)}
+.big{font:800 clamp(34px,5vw,50px)/1 "Inter Tight";font-variant-numeric:tabular-nums}
+.stbadge{font:800 18px "Inter Tight";padding:8px 14px;border-radius:10px;display:inline-block}
+.compo{display:flex;height:26px;border-radius:7px;overflow:hidden;margin:14px 0 8px;background:var(--line)}
+.compo div{height:100%}
+.leg{display:grid;grid-template-columns:auto 1fr auto auto;gap:4px 10px;font-size:13.5px;align-items:center}
+.leg i{width:11px;height:11px;border-radius:3px;display:inline-block}
+.mix{display:grid;gap:6px;margin-top:6px}
+.mix .r{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 6.5em;gap:8px;align-items:center;font-size:13px}
+.mix .b{height:14px;position:relative;background:var(--line);border-radius:4px}
+.mix .b span{position:absolute;top:0;bottom:0;border-radius:4px}
+.tips{margin:10px 0 0;padding-left:18px;font-size:13.5px}
+.tips li{margin:3px 0}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.swap{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.cen td,.cen th{text-align:right;white-space:nowrap}.cen td:first-child,.cen th:first-child{text-align:left}.cen .at{background:color-mix(in srgb,var(--navy) 8%,transparent)}
+.kv{display:grid;grid-template-columns:1fr auto;gap:2px 12px;font-size:14px}
+.sample{font-size:12px;color:var(--mut);margin-top:6px}
+@media(max-width:600px){.items tr{position:relative}.items td:last-child{position:absolute;top:2px;right:-6px}.items td.pc{padding-right:34px}
+.tabs button{padding:10px 12px;font-size:14.5px}.top img{height:36px}.top .tt{font-size:13px}
+main{padding:14px 10px 84px}.card{padding:14px;border-radius:12px}
+.dt#tComp{min-width:640px}.dt#tReg,.dt#tPE,.dt#tF{min-width:560px}.pl{min-width:820px}
+.leg{font-size:12.5px}}
+.mbar{display:none}
+@media(max-width:1180px){.mbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:60;align-items:center;gap:10px;justify-content:space-between;padding:10px max(14px,env(safe-area-inset-left)) calc(10px + env(safe-area-inset-bottom));background:var(--navy);color:#fff;border:0;border-radius:0;font:inherit;text-align:left;box-shadow:0 -6px 20px rgba(0,0,0,.18);cursor:pointer;width:100%;min-height:56px}
+.mbar b{font:800 19px "Inter Tight";font-variant-numeric:tabular-nums}.mbar .s{font-size:12px;opacity:.85;display:block}.mbar .st{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.16);white-space:nowrap}
+body.vped .mbar,body.vdados .mbar{display:none}main{padding-bottom:90px}}
+@media(max-width:600px){.items thead{display:none}.items tr{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px 0;border-bottom:1px solid var(--line)}.items td{border:0;padding:0}.items td.pc{grid-column:1/-1}.items td.res{grid-column:1/-1;display:flex;justify-content:space-between}.items .q,.items .pr{width:100%}.items td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mut)}}
+</style>
+<section id="v-sim">
+  <div class="sim">
+    <div class="grid" style="gap:18px">
+      <div class="card">
+        <div class="hdr"><h2>Dados do pedido</h2><span class="sub" id="pedId"></span></div>
+        <div class="grid g4">
+          <label><span class="lbl">Cliente</span><input data-p="cliente" placeholder="Nome do cliente"></label>
+          <label><span class="lbl">Cidade / UF</span><input data-p="cidade" placeholder="Feira de Santana - BA"></label>
+          <label><span class="lbl">Vendedor / representante</span><input data-p="vendedor"></label>
+          <label><span class="lbl">Condição de pagamento</span><input data-p="pagto" placeholder="Ex.: 30/60/90"></label>
+        </div>
+        <div class="grid g4" style="margin-top:12px">
+          <label><span class="lbl">Comissão Polietileno (%)</span><input data-p="comPE" inputmode="decimal"></label>
+          <label><span class="lbl">Comissão Fibra (%)</span><input data-p="comF" inputmode="decimal"></label>
+          <label><span class="lbl">Frete</span><select data-p="freteModo"><option value="reg">Por região (caminhão próprio)</option><option value="rs">Valor fixo (R$)</option><option value="cif0">Sem frete (FOB)</option></select></label>
+          <label id="freteRsBox"><span class="lbl">Frete total do pedido (R$)</span><input data-p="freteRs" inputmode="decimal"></label>
+          <label id="regBox" style="grid-column:span 2"><span class="lbl">Região de entrega (saindo de Feira de Santana)</span><select data-p="regiao" id="regSel"></select></label>
+          <label id="cargaBox"><span class="lbl">Valor da carga (R$)</span><input data-p="valorCarga" inputmode="decimal" id="cargaInp"></label>
+          <label id="ocupBox"><span class="lbl">Ocupação do caminhão (%) <span title="Vazio = automático: faturamento do pedido ÷ valor da carga. 100% = viagem exclusiva; 200% = duas viagens.">ⓘ</span></span><input data-p="ocup" inputmode="decimal" id="ocupInp"></label>
+          <label><span class="lbl">Custo financeiro / prazo (%)</span><input data-p="fin" inputmode="decimal"></label>
+          <label><span class="lbl">Desconto geral (%)</span><input data-p="desc" inputmode="decimal"></label>
+          <label><span class="lbl">Margem alvo (%)</span><input data-p="meta" inputmode="decimal"></label>
+        </div>
+        <div id="truck" style="margin:12px 0 0"><div style="display:flex;justify-content:space-between;font-size:13px"><span>Ocupação do caminhão</span><b id="truckTx"></b></div><div style="height:12px;background:var(--line);border-radius:6px;overflow:hidden;margin-top:4px;display:flex" id="truckBar"></div></div>
+        <p class="sub" id="freteInfo" style="margin:8px 0 0"></p>
+      </div>
+
+      <div class="card">
+        <div class="hdr">
+          <h2>Mix de produtos</h2>
+          <div class="acts">
+            <select id="addSel" style="width:auto;min-width:220px" aria-label="Produto para adicionar"></select>
+            <button class="btn-p" id="addBtn">+ Adicionar</button>
+          </div>
+        </div>
+        <div class="scroll">
+        <table class="items">
+          <thead><tr><th>Produto</th><th>Qtd</th><th>Preço unit. (R$)</th><th class="num">Custo unit.</th><th class="num" title="Preço com margem zero e, abaixo, preço para a margem alvo">Preço mín. / meta</th><th class="num" title="Quanto ainda dá para descontar no item mantendo a margem mínima aceitável">Desc. máx.</th><th class="num">Margem</th><th class="num">Resultado</th><th></th></tr></thead>
+          <tbody id="itens"></tbody>
+        </table>
+        </div>
+        <p class="sub" id="vazio" hidden>Nenhum item. Escolha um produto acima e clique em Adicionar.</p>
+        <div class="acts" style="margin-top:12px">
+          <button id="metaBtn">Aplicar preço p/ margem alvo</button>
+          <button id="tabBtn">Voltar preços de tabela</button>
+          <button id="limparBtn">Novo pedido</button>
+        </div>
+        <p class="sample" id="sampleNote">Pedido de exemplo carregado para demonstração — edite ou clique em Novo pedido.</p>
+        <p class="sub" style="margin-top:8px">Preço mín. = preço em que a margem zera (custo de produção + custos variáveis de venda); embaixo, o preço para atingir a margem alvo. Desc. máx. = quanto ainda dá para descontar no item mantendo a margem mínima aceitável (<span id="acLbl"></span>).</p>
+      </div>
+
+      <div class="card">
+        <div class="hdr"><h2>Sugestão de mix</h2><span class="sub">nas condições deste pedido (comissão, frete, prazo)</span></div>
+        <div id="swaps"></div>
+        <h3 style="font-size:15px;margin:16px 0 6px">Ranking de margem a preço de tabela</h3>
+        <div class="scroll"><table id="rank"></table></div>
+      </div>
+
+      <div class="card">
+        <div class="hdr"><h2>Cenários da negociação</h2>
+          <div class="acts"><input id="cenNome" placeholder="Ex.: Proposta inicial" aria-label="Nome do cenário" style="width:auto;min-width:190px"><button class="btn-p" id="cenSave">Salvar cenário</button></div></div>
+        <div class="scroll"><table id="cenTab" class="cen"></table></div>
+        <p class="sub" id="cenMsg">Salve até 4 versões do pedido (proposta inicial, contra-proposta…) para comparar lado a lado com o pedido atual.</p>
+      </div>
+    </div>
+
+    <aside class="card visor" aria-live="polite" id="visor">
+      <div class="hdr" style="margin-bottom:6px"><h2>Resultado do pedido</h2><span id="stBadge" class="stbadge"></span></div>
+      <div class="big" id="resBig">—</div>
+      <div class="sub" id="resSub"></div>
+      <div class="compo" id="compo"></div>
+      <div class="leg" id="leg"></div>
+      <h3 style="font-size:15px;margin-top:18px">Resultado por item</h3>
+      <div class="mix" id="mix"></div>
+      <h3 style="font-size:15px;margin-top:18px">Sugestões para fechar com lucro</h3>
+      <ul class="tips" id="tips"></ul>
+      <div class="acts" style="margin-top:16px">
+        <button class="btn-p" id="pdfBtn">Gerar relatório (PDF)</button><button id="pedSave">Salvar pedido</button>
+      </div>
+      <p class="sub" id="pdfMsg"></p>
+    </aside>
+  </div>
+</section>
+
+<style>
+.dados{display:grid;gap:18px}
+.d2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;align-items:start}
+.dt td input{min-height:36px;padding:5px 8px;text-align:right;width:100%;max-width:120px;margin-left:auto;display:block}
+.dt td.n{font-weight:500}
+details{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-top:8px}
+summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
+.rec{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px 14px;margin-top:8px}
+.rec label{display:grid;grid-template-columns:1fr 92px;gap:8px;align-items:center;font-size:13px}
+.rec input{min-height:34px;padding:4px 6px;text-align:right}
+</style>
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.kpi b{display:block;font:800 26px/1.1 "Inter Tight";font-variant-numeric:tabular-nums;margin-top:4px}
+.pl td,.pl th{white-space:nowrap}
+</style>
+<section id="v-ped" hidden>
+  <div class="kpis" id="pedKpi"></div>
+  <div class="card">
+    <div class="hdr"><h2>Pedidos simulados</h2>
+      <div class="acts"><input id="pedBusca" placeholder="Buscar cliente, vendedor, região…" aria-label="Buscar" style="width:auto;min-width:240px">
+      <select id="pedSt" aria-label="Filtrar status" style="width:auto"><option value="">Todos os status</option><option>APROVADO</option><option>ACEITÁVEL</option><option>REPROVADO</option></select>
+      <button id="pedCsv">Exportar CSV</button></div></div>
+    <div class="scroll"><table class="pl" id="pedTab"></table></div>
+    <p class="sub" id="pedMsg">Os pedidos ficam salvos neste navegador. Use "Salvar pedido" no simulador; salvar de novo o mesmo pedido atualiza o registro.</p>
+  </div>
+</section>
+<section id="v-lock" hidden>
+  <form class="card" id="lockForm" style="max-width:420px;margin:40px auto;display:grid;gap:12px">
+    <h2>Aba protegida</h2>
+    <p class="sub" style="margin:0">Os dados de custo só podem ser vistos e alterados com a senha da gerência.</p>
+    <label><span class="lbl">Senha</span><input type="password" id="lockPw" autocomplete="current-password"></label>
+    <button class="btn-p" type="submit">Desbloquear</button>
+    <p class="sub" id="lockMsg" style="margin:0"></p>
+  </form>
+</section>
+<section id="v-dados" hidden>
+  <div class="dados">
+    <div class="card">
+      <div class="hdr"><h2>Dados de custo (editáveis)</h2>
+        <div class="acts"><button id="expBtn">Exportar dados</button><button type="button" id="impBtn">Importar dados</button><input type="file" id="impFile" accept=".json" hidden><button id="rstBtn">Restaurar fichas técnicas</button><button id="lockBtn">Bloquear aba</button></div></div>
+      <p class="sub" style="margin:0">Valores iniciais das fichas técnicas: Polietileno REV22 (21/01/2026, sem crédito de imposto) e PRFV REV22 (30/05/2024). Alterações ficam salvas neste navegador e valem na hora para o simulador. <span id="dMsg"></span></p>
+    </div>
+    <div class="card">
+      <div class="hdr"><h3>Preços da gestão de compras</h3><div class="acts"><button type="button" id="cImpBtn">Importar precos_insumos_simulador.json</button><input type="file" id="cImpFile" accept=".json" hidden></div></div>
+      <p class="sub" style="margin:0 0 8px" id="cInfo"></p>
+      <div class="scroll"><table class="dt" id="tComp"></table></div>
+      <p class="sub" id="cMsg">Média ponderada das notas do mês atual e do anterior (com as regras de frete/IPI da gestão de compras). Desmarque "Usar" para voltar ao valor da ficha. Insumos sem correspondência nas compras (gel coat, estireno, esmalte, selo, parafusos, adesivos de manual/tampa, rateios) continuam pelo valor da ficha.</p>
+    </div>
+    <div class="d2">
+      <div class="card"><h3>Polietileno — insumos e rateios</h3><table class="dt" id="tPEins"></table></div>
+      <div class="card"><h3>Fibra de vidro (PRFV) — insumos e rateios</h3><div class="scroll"><table class="dt" id="tFins"></table></div></div>
+    </div>
+    <div class="d2">
+      <div class="card"><h3>Custos variáveis de venda — Polietileno (% sobre preço)</h3><table class="dt" id="tPEvar"></table></div>
+      <div class="card"><h3>Custos variáveis de venda — PRFV (% sobre preço)</h3><table class="dt" id="tFvar"></table></div>
+    </div>
+    <div class="d2">
+      <div class="card"><h3>Frete — caminhão próprio</h3><table class="dt" id="tCam"></table></div>
+      <div class="card"><h3>Revisão da base de custos</h3><table class="dt" id="tRev"></table><p class="sub">Sai impresso no relatório do pedido, junto com a data da última alteração nesta aba.</p></div>
+    </div>
+    <div class="card"><h3>Regiões de entrega (saindo de Feira de Santana)</h3><p class="sub" style="margin:4px 0 0">Distâncias aproximadas por rodovia até a cidade de referência — confira e ajuste. Custo da viagem = km ida e volta × (diesel ÷ consumo + manutenção + depreciação) + diárias da equipe + pedágios.</p><div class="scroll"><table class="dt" id="tReg"></table></div></div>
+    <div class="card"><h3>Parâmetros de aprovação</h3><table class="dt" id="tPar" style="max-width:620px"></table></div>
+    <div class="card"><h3>Produtos — Polietileno</h3><div class="scroll"><table class="dt" id="tPE"></table></div></div>
+    <div class="card"><h3>Produtos — Fibra de vidro (PRFV)</h3><div class="scroll"><table class="dt" id="tF"></table></div>
+      <div id="recs"></div></div>
+  </div>
+</section>
+</main>
+<button class="mbar" id="mbar" type="button" aria-label="Ver resultado do pedido"><span><span class="s">Resultado do pedido</span><b id="mbRes">—</b></span><span><span class="s" id="mbMg" style="text-align:right"></span><span class="st" id="mbSt"></span></span></button>
+
+<script>
+{
+const DEF={"pe":[{"id":"Cx310Pe","nome":"Caixa 310L Polietileno","cap":310,"pe":8,"gas":2.5,"adesivo":1,"preco":175},{"id":"Cx500Pe","nome":"Caixa 500L Polietileno","cap":500,"pe":9.5,"gas":2.9688,"adesivo":1,"preco":185},{"id":"Cx1000Pe","nome":"Caixa 1000L Polietileno","cap":1000,"pe":15.5,"gas":4.8438,"adesivo":1,"preco":288},{"id":"Cx2000Pe","nome":"Caixa 2000L Polietileno","cap":2000,"pe":32,"gas":10,"adesivo":1,"preco":769.82}],"prfv":[{"id":"Cx250F","nome":"Caixa 250L Fibra de Vidro","cap":250,"peso":8.45,"preco":182.12,"maq":0.2,"q":[3.46,1.21,2.63,1.31,3,0.066,0.35,0.006,0.01,0.005,0.077,3,0.112,0.003,1,1,1,1]},{"id":"Cx310F","nome":"Caixa 310L Fibra de Vidro","cap":310,"peso":9.3,"preco":196.14,"maq":0.23,"q":[3.7,1.29,2.81,1.41,4,0.076,0.41,0.007,0.011,0.006,0.088,3,0.128,0.004,1,1,1,1]},{"id":"Cx500F","nome":"Caixa 500L Fibra de Vidro","cap":500,"peso":12.3,"preco":220.19,"maq":0.35,"q":[5.43,1.89,4.13,2.05,5,0.114,0.614,0.011,0.017,0.009,0.131,3,0.193,0.005,1,1,1,1]},{"id":"Cx1000F","nome":"Caixa 1.000L Fibra de Vidro","cap":1000,"peso":18.5,"preco":336.91,"maq":0.53,"q":[8.08,2.82,6.14,3.08,4,0.171,0.921,0.017,0.026,0.013,0.197,3,0.289,0.008,1,1,1,1]},{"id":"Cx1500F","nome":"Caixa 1.500L Fibra de Vidro","cap":1500,"peso":28.6,"preco":736.36,"maq":0.76,"q":[11.62,4.04,8.83,4.39,6,0.246,1.331,0.024,0.037,0.019,0.284,3,0.417,0.012,1,1,1,1]},{"id":"Cx2000F","nome":"Caixa 2.000L Fibra de Vidro","cap":2000,"peso":34.4,"preco":867.18,"maq":0.96,"q":[14.45,5.04,10.98,5.52,7,0.313,1.68,0.03,0.047,0.024,0.361,3,0.529,0.015,1,1,1,1]},{"id":"Cx3000F","nome":"Caixa 3.000L Fibra de Vidro","cap":3000,"peso":43.8,"preco":1083.31,"maq":1.31,"q":[19.38,6.76,14.73,7.43,6,0.427,2.304,0.041,0.064,0.033,0.492,3,0.722,0.02,1,1,1,1]},{"id":"Cx5000F","nome":"Caixa 5.000L Fibra de Vidro","cap":5000,"peso":73,"preco":1977.68,"maq":1.51,"q":[37.67,12.19,16.17,9,7,0.73,3.94,0.071,0.11,0.08333333333333333,1,3,0.5,0.02211,1,1,1,1]},{"id":"Cx10000F","nome":"Caixa 10.000L Fibra de Vidro","cap":10000,"peso":140,"preco":3332.62,"maq":4.08,"q":[58,31.36,27.2,24.78,10,1.32,7.16,0.12,0.2,0.102,1.53,3,2.246,0.063,1,1,1,1]},{"id":"Cx15000F","nome":"Caixa 15.000L Fibra de Vidro","cap":15000,"peso":215,"preco":6428.26,"maq":6.01,"q":[120.4,51.6,20.3,24.72,20,1.95,10.54,0.18,0.29,0.15,2.25,3,3.3,0.093,1,1,1,1]},{"id":"Cx20000F","nome":"Caixa 20.000L Fibra de Vidro","cap":20000,"peso":298,"preco":9160.81,"maq":8.75,"q":[173.6,74.4,29,34.1,30,2.84,15.35,0.27,0.42,0.219,3.28,3,4.81,0.136,1,1,1,1]}],"insF":[{"n":"Resina","p":14.62},{"n":"Fibra de Vidro","p":9.75},{"n":"Carbonato de cálcio","p":0.5},{"n":"Gel coat","p":12.1},{"n":"Selo de vedação","p":0.01},{"n":"Thinner","p":5},{"n":"Estireno","p":10},{"n":"Esmalte Sintético","p":27.94},{"n":"Cera","p":18},{"n":"Disco lixa 4\" gr 36","p":4},{"n":"Mek 45","p":18},{"n":"Parafusos","p":0.19},{"n":"Lâminas","p":1.8},{"n":"Dma","p":19},{"n":"Adesivo de manual de instalação","p":0.08},{"n":"Adesivo de tampa","p":0.19},{"n":"Rateamento de Epis","p":0.3},{"n":"Rateamento de manutenção de molde","p":0.4}]};
+const COMPRAS_EMB=/*COMPRAS_INI*/{"gerado_em": "04/12/2026 18:36", "itens": {"PE:pe": {"produto": "POLIETILENO PEBD", "un": "kg", "preco": 12.2348, "notas": 6, "ignoradas": 0, "periodo": "nov/26", "ultima": "2026-11-27", "criterio": "mês atual + anterior", "fornecedores": ["AVANPLAS POLIMEROS DA AMAZONA", "NINE GRANULAÇÃO", "ZERO GRAU ATACADOS"]}, "PE:gas": {"produto": "GAS A GRANEL GLP", "un": "kg", "preco": 7.792, "notas": 7, "ignoradas": 0, "periodo": "nov/26 a dez/26", "ultima": "2026-12-02", "criterio": "mês atual + anterior", "fornecedores": ["BAHIANA GAS - MATARIPE"]}, "PE:ades": {"produto": "ADESIVO MULTCAIXA", "un": "un", "preco": 1.7, "notas": 2, "ignoradas": 0, "periodo": "jan/26 a mar/26", "ultima": "2026-03-02", "criterio": "últimas compras", "fornecedores": ["SIGNPIRA SUPRIMENTOS"]}, "F:Resina": {"produto": "RESINA POLIESTER LAMINACAO GERAL", "un": "kg", "preco": 14.687, "notas": 9, "ignoradas": 0, "periodo": "nov/26", "ultima": "2026-11-29", "criterio": "mês atual + anterior", "fornecedores": ["BEMA TINTAS LTDA", "GRUPO INOQUIMICA"]}, "F:Fibra de Vidro": {"produto": "ROVING", "un": "kg", "preco": 10.1062, "notas": 10, "ignoradas": 0, "periodo": "nov/26 a dez/26", "ultima": "2026-12-01", "criterio": "mês atual + anterior", "fornecedores": ["PERCILGLASS RESINAS"]}, "F:Carbonato de cálcio": {"produto": "CARBONATO DE CALCIO CALCITA #325 (SACO 25 KG)", "un": "kg", "preco": 0.35, "notas": 1, "ignoradas": 0, "periodo": "nov/26", "ultima": "2026-11-03", "criterio": "mês atual + anterior", "fornecedores": ["CALMIL"]}, "F:Thinner": {"produto": "THINNER", "un": "L", "preco": 9.0, "notas": 2, "ignoradas": 0, "periodo": "nov/26", "ultima": "2026-11-24", "criterio": "mês atual + anterior", "fornecedores": ["GR COMERCIAL DE TINTAS LTDA"]}, "F:Cera": {"produto": "CERA DESMOLDANTE", "un": "kg", "preco": 39.5607, "notas": 6, "ignoradas": 0, "periodo": "nov/26", "ultima": "2026-11-26", "criterio": "mês atual + anterior", "fornecedores": ["AG BRASIL COMPOSITOS LTDA", "FIBRACO", "SENNI"]}, "F:Mek 45": {"produto": "CATALISADOR", "un": "kg", "preco": 20.9123, "notas": 4, "ignoradas": 0, "periodo": "nov/26", "ultima": "2026-11-26", "criterio": "mês atual + anterior", "fornecedores": ["AG BRASIL COMPOSITOS LTDA", "SENNI"]}, "F:Disco lixa 4\" gr 36": {"produto": "DISCO DE LIXA 4X1/2 36", "un": "un", "preco": 5.178, "notas": 3, "ignoradas": 0, "periodo": "set/26 a out/26", "ultima": "2026-10-05", "criterio": "últimas compras", "fornecedores": ["L ANSELMO SANTOS LTDA"]}, "F:Lâminas": {"produto": "LAMINA 1 FURO", "un": "un", "preco": 2.0126, "notas": 2, "ignoradas": 0, "periodo": "nov/26", "ultima": "2026-11-26", "criterio": "mês atual + anterior", "fornecedores": ["AG BRASIL COMPOSITOS LTDA"]}, "F:Dma": {"produto": "ACELERADOR DMA - 1 LT", "un": "L", "preco": 62.9333, "notas": 3, "ignoradas": 0, "periodo": "nov/26", "ultima": "2026-11-24", "criterio": "mês atual + anterior", "fornecedores": ["FIBRACO", "SENNI"]}}}/*COMPRAS_FIM*/;
+const LOGO=document.getElementById('logo').src;
+const REGS=[
+ {n:'BA · Feira de Santana e entorno',km:30,ped:0},{n:'BA · Salvador e RMS',km:115,ped:0},{n:'BA · Recôncavo (Sto. Antônio de Jesus / Cruz das Almas)',km:110,ped:0},
+ {n:'BA · Litoral Norte e Agreste (Alagoinhas / Esplanada)',km:120,ped:0},{n:'BA · Nordeste baiano (Serrinha / Ribeira do Pombal / Euclides da Cunha)',km:200,ped:0},
+ {n:'BA · Chapada Diamantina (Itaberaba / Seabra)',km:230,ped:0},{n:'BA · Jequié e Vale do Jiquiriçá',km:240,ped:0},{n:'BA · Piemonte e Irecê (Jacobina / Irecê)',km:300,ped:0},
+ {n:'BA · Norte (Senhor do Bonfim / Juazeiro)',km:380,ped:0},{n:'BA · Sul (Itabuna / Ilhéus)',km:380,ped:0},{n:'BA · Sudoeste (Vitória da Conquista / Brumado)',km:400,ped:0},
+ {n:'BA · Paulo Afonso e Sertão Norte',km:400,ped:0},{n:'BA · Extremo Sul (Eunápolis / Teixeira de Freitas)',km:650,ped:0},{n:'BA · Guanambi e Bom Jesus da Lapa',km:650,ped:0},
+ {n:'BA · Oeste (Barreiras / LEM)',km:770,ped:0},{n:'SE · Aracaju e interior',km:300,ped:0},{n:'PE · Petrolina e Sertão',km:400,ped:0},{n:'AL · Maceió / Arapiraca',km:540,ped:0},
+ {n:'CE · Cariri (Juazeiro do Norte / Crato)',km:750,ped:0},{n:'PE · Recife / Caruaru',km:780,ped:0},{n:'PB · João Pessoa / Campina Grande',km:880,ped:0},
+ {n:'RN · Natal / Mossoró',km:1050,ped:0},{n:'PI · Teresina',km:1080,ped:0},{n:'CE · Fortaleza',km:1150,ped:0},{n:'MA · São Luís / Imperatriz',km:1550,ped:0}];
+const base=()=>({
+  pe:DEF.pe.map(p=>({...p})),
+  prfv:DEF.prfv.map(p=>({...p,q:[...p.q]})),
+  insF:DEF.insF.map(i=>({...i})),
+  insPE:{pe:11.8,gas:8.35,ades:2,en:0.14,mo:0.56},
+  fx:{en:0.20299785703205642,mo:0.876650722078698,outros:25},
+  varPE:[{n:'ICMS (débito)',v:6.13},{n:'PIS',v:0},{n:'COFINS',v:0},{n:'IRPJ',v:0},{n:'CSLL',v:0}],
+  varF:[{n:'ICMS (débito)',v:5.13},{n:'PIS',v:0},{n:'COFINS',v:9.25},{n:'IRPJ',v:2.4},{n:'CSLL',v:0}],
+  comDef:{PE:3,PRFV:5},
+  rev:{PE:'REV22 – 21/01/2026',PRFV:'REV22 – 30/05/2024'},editado:'',
+  cam:{diesel:7.25,kml:3.5,manut:0.70,deprec:0.50,diaria:400,kmdia:450,cap:40000,base:'valor',valorCarga:130000},
+  reg:REGS.map(r=>({...r})),
+  par:{aprov:15,aceit:5,fixo:0}
+});
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const num0=(v,d)=>{const x=parseFloat(v);return isFinite(x)?x:d};
+let D=ls.get('mc_sim_dados_v1')||base();
+const newP=()=>({id:'PED-'+new Date().toLocaleDateString('pt-BR').split('/').reverse().join('')+'-'+String(Math.floor(Math.random()*900+100)),cliente:'',cidade:'',vendedor:'',pagto:'',comPE:D.comDef.PE,comF:D.comDef.PRFV,freteModo:'reg',regiao:0,ocup:'',valorCarga:'',freteRs:0,fin:0,desc:0,meta:15,itens:[],ex:false});
+let P=ls.get('mc_sim_pedido_v1');
+if(!P){P=newP();P.ex=true;P.cliente='Cliente exemplo';P.cidade='Salvador - BA';P.regiao=1;P.itens=[{id:'Cx1000Pe',q:40,p:288},{id:'Cx500Pe',q:20,p:185},{id:'Cx2000F',q:10,p:867.18},{id:'Cx5000F',q:4,p:1977.68},{id:'Cx1000F',q:15,p:336.91}]}
+if(typeof D.comDef!=='object')D.comDef={PE:num0(D.comDef,3),PRFV:5};
+{const b=base();['cam','reg','rev'].forEach(k=>{if(!D[k])D[k]=b[k]});if(D.editado===undefined)D.editado='';if(D.cam.valorCarga===undefined){D.cam.valorCarga=130000;D.cam.base='valor'}delete D.freteDef}
+if(P.freteModo==='pct'||!P.freteModo){P.freteModo='reg';if(P.regiao===undefined)P.regiao=0}
+if(P.regiao===undefined)P.regiao=0;if(P.ocup===undefined)P.ocup='';if(P.valorCarga===undefined)P.valorCarga='';
+if(P&&P.comPE===undefined){P.comPE=num0(P.com,3);P.comF=D.comDef.PRFV;delete P.com}
+const save=()=>{ls.set('mc_sim_dados_v1',D);ls.set('mc_sim_pedido_v1',P)};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl=v=>(isFinite(v)?v:0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const n2=(v,d=2)=>(isFinite(v)?v:0).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const pct=v=>n2(v*100,1)+'%';
+const num=s=>{if(typeof s==='number')return s;s=String(s).trim().replace(/\s/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');const v=parseFloat(s);return isFinite(v)?v:0};
+const $=id=>document.getElementById(id);
+
+let COMPRAS=(()=>{const imp=ls.get('mc_sim_compras_v1');const dt=c=>{const m=/(\d+)\/(\d+)\/(\d+)\s*(\d+)?:?(\d+)?/.exec(c?.gerado_em||'');return m?+new Date(m[3],m[2]-1,m[1],m[4]||0,m[5]||0):0};return imp&&dt(imp)>dt(COMPRAS_EMB)?imp:COMPRAS_EMB})();
+if(!D.usarC)D.usarC={};
+const usaC=k=>!!(COMPRAS.itens&&COMPRAS.itens[k])&&D.usarC[k]!==false;
+const ef=(k,man)=>usaC(k)?COMPRAS.itens[k].preco:man;
+const keyPath=k=>k.startsWith('PE:')?'insPE.'+k.slice(3):'insF.'+D.insF.findIndex(i=>'F:'+i.n===k)+'.p';
+const prods=()=>[...D.pe.map(p=>({...p,linha:'PE'})),...D.prfv.map(p=>({...p,linha:'PRFV'}))];
+const find=id=>prods().find(p=>p.id===id);
+function custo(p){
+  if(p.linha==='PE'){const I=D.insPE;const mp=p.pe*ef('PE:pe',I.pe)+p.gas*ef('PE:gas',I.gas)+p.adesivo*ef('PE:ades',I.ades);const en=p.pe*I.en,mo=p.pe*I.mo;return{mp,en,mo,cp:mp+en+mo}}
+  let mp=0;D.insF.forEach((i,k)=>mp+=(p.q[k]||0)*ef('F:'+i.n,i.p));
+  const resina=(p.q[0]||0)*ef('F:'+D.insF[0].n,D.insF[0].p);mp+=resina*D.fx.outros/100+(p.maq||0);
+  const en=p.peso*D.fx.en,mo=p.peso*D.fx.mo;return{mp,en,mo,cp:mp+en+mo}
+}
+const impPct=l=>(l==='PE'?D.varPE:D.varF).reduce((a,b)=>a+num(b.v),0)/100;
+function viagem(i){const C=D.cam,R=D.reg[i];if(!R)return{custo:0,dias:0,km:0};const km=2*num(R.km);
+  const dias=Math.max(1,Math.ceil(km/Math.max(1,num(C.kmdia))));
+  const custo=km*(num(C.diesel)/Math.max(0.1,num(C.kml))+num(C.manut)+num(C.deprec))+dias*num(C.diaria)+num(R.ped);return{custo,dias,km}}
+const cargaPadrao=()=>D.cam.base==='litros'?num(D.cam.cap):num(D.cam.valorCarga);
+function frete(Q,it){const lit=it.reduce((a,r)=>a+r.x.q*r.p.cap,0),rec=it.reduce((a,r)=>a+r.rec,0);const porValor=D.cam.base!=='litros';
+  if(Q.freteModo==='rs')return{total:num(Q.freteRs),lit,rec,porValor:false,modo:'rs'};
+  if(Q.freteModo!=='reg')return{total:0,lit,rec,porValor:false,modo:'fob'};
+  const v=viagem(+Q.regiao||0);const cap=String(Q.valorCarga??'').trim()===''||!porValor?cargaPadrao():num(Q.valorCarga);
+  const auto=(porValor?rec:lit)/Math.max(1,cap);
+  const oc=String(Q.ocup??'').trim()===''?auto:num(Q.ocup)/100;
+  return{total:v.custo*oc,lit,rec,porValor,cap,modo:'reg',oc,auto,v}}
+function calc(Q=P){
+  const it=Q.itens.map(x=>{const p=find(x.id);if(!p)return null;const c=custo(p);const pr=x.p*(1-num(Q.desc)/100);return{x,p,c,pr,rec:pr*x.q}}).filter(Boolean);
+  const recT=it.reduce((a,b)=>a+b.rec,0);
+  const F=frete(Q,it);
+  const fin=num(Q.fin)/100,fixo=num(D.par.fixo)/100,meta=num(Q.meta)/100;
+  const T={rec:0,cmv:0,imp:0,com:0,frete:0,fin:0,fixo:0,res:0,qtd:0};
+  it.forEach(r=>{
+    const imp=impPct(r.p.linha);const fp=0;
+    const com=num(r.p.linha==='PE'?Q.comPE:Q.comF)/100;r.comPct=com;
+    const vPct=imp+com+fp+fin+fixo;
+    r.vPct=vPct;r.min=r.c.cp/(1-vPct);r.alvo=r.c.cp/Math.max(0.01,1-vPct-meta);
+    r.frete=F.porValor?(F.rec?F.total*r.rec/F.rec:0):(F.lit?F.total*r.x.q*r.p.cap/F.lit:0);
+    {const fu=r.x.q?r.frete/r.x.q:0;r.min=(r.c.cp+fu)/(1-vPct);r.alvo=(r.c.cp+fu)/Math.max(0.01,1-vPct-meta)}
+    {const fu=r.x.q?r.frete/r.x.q:0;const ac=num(D.par.aceit)/100;r.piso=(r.c.cp+fu)/Math.max(0.01,1-vPct-ac);r.dmax=r.pr?(r.pr-r.piso)/r.pr:0}
+    r.cmv=r.c.cp*r.x.q;r.imp=r.rec*imp;r.com=r.rec*com;r.fin=r.rec*fin;r.fixo=r.rec*fixo;
+    r.res=r.rec-r.cmv-r.imp-r.com-r.frete-r.fin-r.fixo;r.mg=r.rec?r.res/r.rec:0;
+    ['rec','cmv','imp','com','frete','fin','fixo','res'].forEach(k=>T[k]+=r[k]);T.qtd+=r.x.q;
+  });
+  T.mg=T.rec?T.res/T.rec:0;T.F=F;
+  T.st=!it.length?null:T.res<0?{t:'PEDIDO REPROVADO',s:'Prejuízo',c:'neg'}:T.mg*100>=num(D.par.aprov)?{t:'PEDIDO APROVADO',s:'Lucro',c:'pos'}:T.mg*100>=num(D.par.aceit)?{t:'PEDIDO ACEITÁVEL',s:'Lucro baixo',c:'warn'}:{t:'PEDIDO REPROVADO',s:'Margem abaixo do mínimo',c:'neg'};
+  return{it,T,meta}
+}
+const mgChip=m=>`<span class="chip ${m<0?'c-neg':m*100<num(D.par.aceit)?'c-neg':m*100<num(D.par.aprov)?'c-warn':'c-pos'}">${pct(m)}</span>`;
+
+/* ---------- Simulador ---------- */
+function fillAdd(){
+  $('addSel').innerHTML=`<optgroup label="Polietileno">${D.pe.map(p=>`<option value="${esc(p.id)}">${esc(p.nome)}</option>`).join('')}</optgroup><optgroup label="Fibra de vidro (PRFV)">${D.prfv.map(p=>`<option value="${esc(p.id)}">${esc(p.nome)}</option>`).join('')}</optgroup>`;
+}
+const curto=n=>n.replace('Caixa ','Cx ').replace(' Polietileno',' PE').replace(' Fibra de Vidro',' Fibra');
+function optList(sel){return prods().map(p=>`<option value="${esc(p.id)}"${p.id===sel?' selected':''}>${esc(curto(p.nome))}</option>`).join('')}
+function renderItens(){
+  $('itens').innerHTML=P.itens.map((x,i)=>`<tr data-i="${i}">
+    <td class="pc" data-l="Produto"><select data-f="id" aria-label="Produto">${optList(x.id)}</select></td>
+    <td data-l="Qtd"><input class="q" data-f="q" inputmode="numeric" value="${x.q}" aria-label="Quantidade"></td>
+    <td data-l="Preço unit. (R$)"><input class="pr" data-f="p" inputmode="decimal" value="${n2(x.p)}" aria-label="Preço unitário"></td>
+    <td class="num" data-l="Custo unit." data-c="cp"></td><td class="num" data-l="Preço mín. / meta" data-c="min"></td><td class="num" data-l="Desc. máx." data-c="dmax"></td>
+    <td class="num" data-l="Margem" data-c="mg"></td><td class="num res" data-l="Resultado" data-c="res"></td>
+    <td><button class="x" data-del="${i}" aria-label="Remover item">×</button></td></tr>`).join('');
+  $('vazio').hidden=P.itens.length>0;
+}
+function paint(){
+  const {it,T}=calc();
+  $('sampleNote').hidden=!P.ex;$('pedId').textContent=P.id;
+  $('freteRsBox').style.display=P.freteModo==='rs'?'':'none';
+  $('regBox').style.display=$('ocupBox').style.display=P.freteModo==='reg'?'':'none';
+  document.querySelectorAll('#itens tr').forEach((tr,i)=>{const r=it[i];if(!r)return;const s=(k,h)=>tr.querySelector(`[data-c=${k}]`).innerHTML=h;
+    s('cp',brl(r.c.cp));s('min',`<span style="color:${r.pr<r.min?'var(--neg)':'inherit'}">${brl(r.min)}</span><div class="sub">meta ${brl(r.alvo)}</div>`);s('dmax',r.dmax>0?`<b style="color:var(--pos)">${pct(r.dmax)}</b><div class="sub">até ${brl(r.piso)}</div>`:`<b style="color:var(--neg)">0%</b><div class="sub">subir p/ ${brl(r.piso)}</div>`);s('mg',mgChip(r.mg));s('res',`<b style="color:${r.res<0?'var(--neg)':'var(--pos)'}">${brl(r.res)}</b>`)});
+  {const F=T.F;const reg=F.modo==='reg';$('truck').style.display=reg?'':'none';$('cargaBox').style.display=reg&&D.cam.base!=='litros'?'':'none';
+   $('cargaInp').placeholder=brl(num(D.cam.valorCarga))+' (padrão)';
+   if(reg){$('ocupInp').placeholder='auto: '+pct(F.auto);const oc=F.oc,cheias=Math.floor(oc),resto=oc-cheias,cor=oc>1?'var(--warn)':'var(--navy)';
+     $('truckTx').textContent=oc>1?`${n2(oc,2)} cargas (${cheias} cheia${cheias>1?'s':''} + ${pct(resto)})`:pct(oc)+(String(P.ocup??'').trim()!==''?' (informado)':'');
+     $('truckBar').innerHTML=`<div style="width:${Math.min(100,(oc>1?resto||1:oc)*100)}%;background:${cor};transition:width .25s"></div>`}
+  $('freteInfo').innerHTML=F.modo==='reg'?`Viagem ${esc(D.reg[+P.regiao]?.n||'')}: <b>${n2(F.v.km,0)} km</b> ida e volta, ${F.v.dias} dia(s), custo da viagem <b>${brl(F.v.custo)}</b> · carga ${F.porValor?brl(F.rec)+' de '+brl(F.cap)+' por carga':n2(F.lit/1000,1)+' mil L de '+n2(F.cap/1000,0)+' mil L'} = ${F.auto>1?n2(F.auto,2)+' cargas':pct(F.auto)+' do caminhão'}${String(P.ocup??'').trim()!==''?` (usando ${pct(F.oc)} informado)`:''} · <b>frete do pedido ${brl(F.total)}</b>${T.qtd?` (${brl(F.total/T.qtd)}/caixa, ${pct(T.rec?F.total/T.rec:0)} do faturamento)`:''}`:F.modo==='rs'?`Frete fixo de ${brl(F.total)} rateado pelos litros de cada item.`:'Sem frete: cliente retira (FOB).'}
+  $('acLbl').textContent=n2(num(D.par.aceit),1)+'%';
+  paintMix(it,T);paintCen(T);
+  const b=$('stBadge');
+  if(!T.st){$('mbRes').textContent='—';$('mbMg').textContent='sem itens';$('mbSt').textContent='';b.textContent='';b.className='stbadge';$('resBig').textContent='—';$('resSub').textContent='Adicione produtos ao pedido.';$('compo').innerHTML='';$('leg').innerHTML='';$('mix').innerHTML='';$('tips').innerHTML='';return}
+  b.textContent=T.st.t;b.className='stbadge c-'+T.st.c;
+  $('mbRes').textContent=(T.res<0?'−':'')+brl(Math.abs(T.res));$('mbRes').style.color=T.res<0?'#ff9a9a':'#9ff0c4';$('mbMg').textContent='margem '+pct(T.mg)+' · '+T.qtd+' cx';$('mbSt').textContent=T.st.t.replace('PEDIDO ','');
+  $('resBig').innerHTML=`<span style="color:var(--${T.res<0?'neg':'pos'})">${T.res<0?'−':''}${brl(Math.abs(T.res))}</span>`;
+  $('resSub').innerHTML=`${T.st.s} · margem <b>${pct(T.mg)}</b> sobre faturamento de <b>${brl(T.rec)}</b> · ${T.qtd} caixas`;
+  const parts=[['Custo de produção (CMV)',T.cmv,'#383f85'],['Impostos',T.imp,'#7c84d6'],['Comissão',T.com,'#b0a3e0'],['Frete',T.frete,'#9aa3b8'],['Financeiro + fixo',T.fin+T.fixo,'#c9ccd9'],[T.res<0?'Prejuízo':'Resultado (lucro)',Math.abs(T.res),T.res<0?'var(--neg)':'var(--pos)']];
+  const tot=parts.reduce((a,p)=>a+p[1],0)||1;
+  $('compo').innerHTML=parts.map(p=>`<div title="${p[0]}" style="width:${p[1]/tot*100}%;background:${p[2]}"></div>`).join('');
+  $('leg').innerHTML=parts.map(p=>`<i style="background:${p[2]}"></i><span>${p[0]}</span><span class="num">${brl(p[1])}</span><span class="num sub">${pct(T.rec?p[1]/T.rec:0)}</span>`).join('');
+  const mx=Math.max(...it.map(r=>Math.abs(r.res)),1);
+  $('mix').innerHTML=it.map(r=>{const w=Math.abs(r.res)/mx*50;return`<div class="r"><span title="${esc(r.p.nome)}" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.x.q}× ${esc(r.p.nome.replace('Caixa ','Cx ').replace(' Polietileno',' PE').replace(' Fibra de Vidro',' Fibra'))}</span><div class="b"><span style="${r.res<0?`right:50%;width:${w}%;background:var(--neg)`:`left:50%;width:${w}%;background:var(--pos)`}"></span></div><span class="num" style="color:var(--${r.res<0?'neg':'pos'})">${brl(r.res)}</span></div>`}).join('');
+  const tips=[];
+  it.filter(r=>r.pr<r.min).forEach(r=>tips.push(`<b>${esc(r.p.nome)}</b> está abaixo do preço mínimo (${brl(r.min)}): cada unidade dá prejuízo de ${brl((r.min-r.pr)*(1-r.vPct))}.`));
+  const best=[...it].sort((a,b)=>b.mg-a.mg)[0];
+  if(best&&it.length>1&&best.mg>T.mg)tips.push(`Maior margem do mix: <b>${esc(best.p.nome)}</b> (${pct(best.mg)}). Aumentar a quantidade dele melhora o resultado geral.`);
+  if(T.mg<num(P.meta)/100){const falta=T.rec*(num(P.meta)/100)-T.res;tips.push(`Faltam ${brl(falta)} para a margem alvo de ${n2(num(P.meta),1)}%. Use "Aplicar preço p/ margem alvo" ou reduza o desconto.`)}
+  if(num(P.desc)>0)tips.push(`O desconto geral de ${n2(num(P.desc),1)}% está custando ${brl(T.rec/(1-num(P.desc)/100)-T.rec)} no pedido.`);
+  if(!tips.length)tips.push('Pedido dentro da margem alvo. Pode negociar até o preço p/ meta de cada item.');
+  $('tips').innerHTML=tips.map(t=>`<li>${t}</li>`).join('');
+}
+function fillReg(){$('regSel').innerHTML=D.reg.map((r,i)=>`<option value="${i}">${esc(r.n)}</option>`).join('')}
+function fillP(){fillReg();document.querySelectorAll('[data-p]').forEach(el=>{const v=P[el.dataset.p];el.value=typeof v==='number'&&el.tagName==='INPUT'?n2(v,el.dataset.p==='freteRs'?2:1):v??'';if(el.tagName==='SELECT')el.value=String(v??'')})}
+document.querySelectorAll('[data-p]').forEach(el=>el.addEventListener(el.tagName==='SELECT'?'change':'input',()=>{const k=el.dataset.p;P[k]=['cliente','cidade','vendedor','pagto','freteModo','ocup','valorCarga'].includes(k)?el.value:num(el.value);save();paint()}));
+$('itens').addEventListener('input',e=>{const f=e.target.dataset.f;if(!f||f==='id')return;const i=+e.target.closest('tr').dataset.i;P.itens[i][f]=num(e.target.value);save();paint()});
+$('itens').addEventListener('change',e=>{const f=e.target.dataset.f;const i=+e.target.closest('tr')?.dataset.i;if(f==='id'){P.itens[i].id=e.target.value;P.itens[i].p=find(e.target.value).preco;save();renderItens();paint()}else if(f==='p'){e.target.value=n2(P.itens[i].p)}});
+$('itens').addEventListener('click',e=>{const d=e.target.dataset.del;if(d!==undefined){P.itens.splice(+d,1);save();renderItens();paint()}});
+$('addBtn').onclick=()=>{const p=find($('addSel').value);P.itens.push({id:p.id,q:1,p:p.preco});save();renderItens();paint()};
+$('metaBtn').onclick=()=>{const {it}=calc();it.forEach(r=>r.x.p=Math.ceil(r.alvo/(1-num(P.desc)/100)*100)/100);save();renderItens();paint()};
+$('tabBtn').onclick=()=>{P.itens.forEach(x=>{const p=find(x.id);if(p)x.p=p.preco});save();renderItens();paint()};
+$('limparBtn').onclick=()=>{const keep={vendedor:P.vendedor,meta:P.meta};P={...newP(),...keep};save();fillP();renderItens();paint()};
+
+
+/* ---------- Sugestão de mix ---------- */
+let swapList=[];
+function paintMix(it,T){
+  const sub=(id)=>({...P,itens:[{id,q:1,p:find(id).preco}],freteModo:P.freteModo==='rs'?'cif0':P.freteModo,ocup:'',valorCarga:'',desc:0});
+  const rk=prods().map(p=>{const r=calc(sub(p.id)).it[0];return{p,mg:r.mg,res:r.res}}).sort((a,b)=>b.mg-a.mg);
+  const noPed=new Set(P.itens.map(x=>x.id));
+  $('rank').innerHTML=`<tr><th>Produto</th><th class="num">Preço tabela</th><th class="num">Resultado/un</th><th class="num">Margem</th></tr>`+rk.map(r=>`<tr${noPed.has(r.p.id)?' style="font-weight:600"':''}><td>${esc(curto(r.p.nome))}${noPed.has(r.p.id)?' <span class="sub">(no pedido)</span>':''}</td><td class="num">${brl(r.p.preco)}</td><td class="num">${brl(r.res)}</td><td class="num">${mgChip(r.mg)}</td></tr>`).join('');
+  swapList=[];
+  if(!it.length){$('swaps').innerHTML='<p class="sub">Adicione itens para ver sugestões.</p>';return}
+  const pior=[...it].sort((a,b)=>a.mg-b.mg)[0];const i=P.itens.indexOf(pior.x);
+  prods().filter(p=>p.id!==pior.p.id&&p.cap>=pior.p.cap/2&&p.cap<=pior.p.cap*2).forEach(p=>{
+    const q=Math.max(1,Math.round(pior.x.q*pior.p.cap/p.cap));
+    const itens=P.itens.map((x,k)=>k===i?{id:p.id,q,p:p.preco}:x);
+    const T2=calc({...P,itens}).T;swapList.push({i,p,q,itens,d:T2.res-T.res,T2})});
+  swapList=swapList.filter(s=>s.d>0).sort((a,b)=>b.d-a.d).slice(0,3);
+  $('swaps').innerHTML=`<p class="sub" style="margin:0 0 4px">Item com pior margem: <b>${pior.x.q}× ${esc(curto(pior.p.nome))}</b> (${pct(pior.mg)}). Trocas por caixas de capacidade parecida, mantendo o volume total em litros, a preço de tabela:</p>`+
+    (swapList.length?swapList.map((s,k)=>`<div class="swap"><span>Trocar por <b>${s.q}× ${esc(curto(s.p.nome))}</b> <span class="sub">(${n2(s.q*s.p.cap/1000,1)} mil L)</span><br><span class="sub">resultado ${brl(s.T2.res)} · margem ${pct(s.T2.mg)}</span></span><b style="color:var(--pos)" class="num">+${brl(s.d)}</b><button data-swap="${k}">Aplicar</button></div>`).join(''):'<p class="sub">Nenhuma troca por capacidade parecida melhora o resultado — o mix já está bom.</p>');
+}
+$('swaps').addEventListener('click',e=>{const k=e.target.dataset.swap;if(k===undefined)return;P.itens=swapList[+k].itens;save();renderItens();paint()});
+
+/* ---------- Cenários ---------- */
+const snapKeys=['comPE','comF','freteModo','regiao','ocup','valorCarga','freteRs','fin','desc','meta'];
+function paintCen(Tat){
+  P.cen=P.cen||[];
+  const cols=[...P.cen.map(c=>({nome:c.nome,T:calc({...P,...c.snap}).T,snap:c.snap})),{nome:'Pedido atual',T:Tat,at:true,snap:P}];
+  const row=(lb,f)=>`<tr><td>${lb}</td>${cols.map(c=>`<td class="${c.at?'at':''}">${f(c)}</td>`).join('')}</tr>`;
+  $('cenTab').innerHTML=!P.cen.length?'':`<tr><th></th>${cols.map(c=>`<th class="${c.at?'at':''}">${esc(c.nome)}</th>`).join('')}</tr>`+
+    row('Faturamento',c=>brl(c.T.rec))+row('Resultado',c=>`<b style="color:var(--${c.T.res<0?'neg':'pos'})">${brl(c.T.res)}</b>`)+row('Margem',c=>mgChip(c.T.mg))+row('Caixas',c=>c.T.qtd)+row('Desconto geral',c=>n2(num(c.snap.desc),1)+'%')+
+    row('Status',c=>c.T.st?`<span class="chip c-${c.T.st.c}">${c.T.st.t.replace('PEDIDO ','')}</span>`:'—')+
+    `<tr><td></td>${cols.map((c,k)=>`<td class="${c.at?'at':''}">${c.at?'':`<button data-cl="${k}">Carregar</button> <button class="x" data-cd="${k}" aria-label="Excluir cenário">×</button>`}</td>`).join('')}</tr>`;
+}
+$('cenSave').onclick=()=>{P.cen=P.cen||[];if(P.cen.length>=4){$('cenMsg').textContent='Limite de 4 cenários. Exclua um para salvar outro.';return}
+  const snap={itens:P.itens.map(x=>({...x}))};snapKeys.forEach(k=>snap[k]=P[k]);
+  P.cen.push({nome:$('cenNome').value.trim()||('Cenário '+(P.cen.length+1)),snap});$('cenNome').value='';$('cenMsg').textContent='Cenário salvo.';save();paint()};
+$('cenTab').addEventListener('click',e=>{const l=e.target.dataset.cl,d=e.target.dataset.cd;
+  if(l!==undefined){const s=P.cen[+l].snap;snapKeys.forEach(k=>P[k]=s[k]);P.itens=s.itens.map(x=>({...x}));save();fillP();renderItens();paint();$('cenMsg').textContent=`"${P.cen[+l].nome}" carregado no pedido atual.`}
+  if(d!==undefined){P.cen.splice(+d,1);save();paint()}});
+
+/* ---------- Pedidos salvos ---------- */
+let PEDS=ls.get('mc_sim_pedidos_v1')||[];
+const savePeds=()=>ls.set('mc_sim_pedidos_v1',PEDS);
+const stTxt=st=>st?st.t.replace('PEDIDO ',''):'—';
+$('pedSave').onclick=()=>{const {T}=calc();if(!T.qtd){$('pdfMsg').textContent='Adicione itens antes de salvar.';return}
+  const snap=JSON.parse(JSON.stringify(P));delete snap.cen;
+  const reg={id:P.id,data:new Date().toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}),ts:Date.now(),cliente:P.cliente,cidade:P.cidade,vendedor:P.vendedor,
+    regiao:T.F.modo==='reg'?(D.reg[+P.regiao]?.n||''):T.F.modo==='rs'?'Frete fixo':'FOB',rec:T.rec,res:T.res,mg:T.mg,qtd:T.qtd,st:stTxt(T.st),c:T.st.c,base:`PE ${D.rev.PE} · PRFV ${D.rev.PRFV}${D.editado?' · editado '+D.editado:''}${Object.keys(COMPRAS.itens||{}).some(usaC)?' · compras '+COMPRAS.gerado_em:''}`,snap};
+  const k=PEDS.findIndex(x=>x.id===P.id);if(k>=0)PEDS[k]=reg;else PEDS.unshift(reg);savePeds();P.ex=false;save();
+  $('pdfMsg').textContent=k>=0?'Pedido atualizado em Pedidos salvos.':'Pedido salvo em Pedidos salvos.';paint()};
+function pedFiltrados(){const q=$('pedBusca').value.trim().toLowerCase(),st=$('pedSt').value;
+  return PEDS.filter(x=>(!st||x.st===st)&&(!q||[x.id,x.cliente,x.cidade,x.vendedor,x.regiao].join(' ').toLowerCase().includes(q)))}
+function renderPed(){const L=pedFiltrados();const rec=L.reduce((a,x)=>a+x.rec,0),res=L.reduce((a,x)=>a+x.res,0);
+  const cnt=st=>L.filter(x=>x.st===st).length;
+  $('pedKpi').innerHTML=`<div class="kpi"><span class="sub">Pedidos</span><b>${L.length}</b><span class="sub">${cnt('APROVADO')} aprovados · ${cnt('ACEITÁVEL')} aceitáveis · ${cnt('REPROVADO')} reprovados</span></div><div class="kpi"><span class="sub">Faturamento simulado</span><b>${brl(rec)}</b></div><div class="kpi"><span class="sub">Resultado</span><b style="color:var(--${res<0?'neg':'pos'})">${brl(res)}</b></div><div class="kpi"><span class="sub">Margem média (ponderada)</span><b>${pct(rec?res/rec:0)}</b></div>`;
+  $('pedTab').innerHTML=!L.length?'':`<tr><th>Salvo em</th><th>Pedido</th><th>Cliente</th><th>Vendedor</th><th>Região</th><th class="num">Caixas</th><th class="num">Faturamento</th><th class="num">Resultado</th><th class="num">Margem</th><th>Status</th><th></th></tr>`+
+   L.map(x=>`<tr><td>${esc(x.data)}</td><td>${esc(x.id)}</td><td>${esc(x.cliente||'—')}</td><td>${esc(x.vendedor||'—')}</td><td title="${esc(x.regiao)}">${esc(String(x.regiao).split(' (')[0])}</td><td class="num">${x.qtd}</td><td class="num">${brl(x.rec)}</td><td class="num" style="color:var(--${x.res<0?'neg':'pos'})"><b>${brl(x.res)}</b></td><td class="num">${mgChip(x.mg)}</td><td><span class="chip c-${esc(x.c)}">${esc(x.st)}</span></td><td><button data-po="${esc(x.id)}">Abrir</button> <button class="x" data-px="${esc(x.id)}" aria-label="Excluir pedido">×</button></td></tr>`).join('');
+  if(!PEDS.length)$('pedMsg').textContent='Nenhum pedido salvo ainda. No simulador, clique em "Salvar pedido".'}
+$('pedBusca').oninput=renderPed;$('pedSt').onchange=renderPed;
+$('pedTab').addEventListener('click',e=>{const o=e.target.dataset.po,x=e.target.dataset.px;
+  if(o){const r=PEDS.find(p=>p.id===o);P={...JSON.parse(JSON.stringify(r.snap)),cen:P.cen||[]};P.ex=false;save();fillP();renderItens();aba('sim');paint()}
+  if(x){const b=e.target;if(b.dataset.ok){PEDS=PEDS.filter(p=>p.id!==x);savePeds();renderPed()}else{b.dataset.ok=1;b.textContent='Excluir?';b.style.color='var(--neg)';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='×';b.style.color=''}},3000)}}});
+$('pedCsv').onclick=async()=>{const L=pedFiltrados();const c=v=>`"${String(v??'').replace(/"/g,'""')}"`;const f=v=>n2(v,2);
+  const rows=[['Salvo em','Pedido','Cliente','Cidade','Vendedor','Região','Caixas','Faturamento','Resultado','Margem %','Status','Base de custos'],...L.map(x=>[x.data,x.id,x.cliente,x.cidade,x.vendedor,x.regiao,x.qtd,f(x.rec),f(x.res),n2(x.mg*100,1),x.st,x.base])];
+  const blob=new Blob(['﻿'+rows.map(r=>r.map(c).join(';')).join('\r\n')],{type:'text/csv'});
+  const r=await saveFile('pedidos_simulados_multcaixa.csv',blob,()=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='pedidos_simulados_multcaixa.csv';a.click()});
+  $('pedMsg').textContent=r==='ok'?'CSV exportado.':r==='cancel'?'Exportação cancelada.':'Não foi possível exportar aqui.'};
+
+/* ---------- Dados ---------- */
+const inp=(path,v,d=2)=>`<input data-d="${path}" inputmode="decimal" value="${n2(v,d)}">`;
+function renderDados(){
+  const I=D.insPE;
+  $('tPEins').innerHTML=`<tr><th>Item</th><th class="num">Valor</th></tr>`+[['Polietileno (R$/kg)','insPE.pe',I.pe],['Gás (R$/kg)','insPE.gas',I.gas],['Adesivo MultCaixa (R$/un)','insPE.ades',I.ades],['Energia (R$/kg de PE)','insPE.en',I.en,3],['Mão de obra (R$/kg de PE)','insPE.mo',I.mo,3]].map(r=>`<tr><td class="n">${r[0]}</td><td>${inp(r[1],r[2],r[3]||2)}</td></tr>`).join('');
+  $('tFins').innerHTML=`<tr><th>Insumo</th><th class="num">R$ / unidade</th></tr>`+D.insF.map((x,k)=>`<tr><td class="n">${esc(x.n)}</td><td>${inp('insF.'+k+'.p',x.p,x.p<1?3:2)}</td></tr>`).join('')+
+   [['Outros (% sobre custo da resina)','fx.outros',D.fx.outros],['Energia + aluguel (R$/kg)','fx.en',D.fx.en,4],['Mão de obra (R$/kg)','fx.mo',D.fx.mo,4]].map(r=>`<tr><td class="n">${r[0]}</td><td>${inp(r[1],r[2],r[3]||2)}</td></tr>`).join('');
+  const vt=(id,arr,k,l)=>$(id).innerHTML=`<tr><th>Imposto</th><th class="num">%</th></tr>`+arr.map((x,i)=>`<tr><td class="n">${esc(x.n)}</td><td>${inp(k+'.'+i+'.v',x.v)}</td></tr>`).join('')+`<tr><td class="n">Comissão padrão (novo pedido)</td><td>${inp('comDef.'+l,D.comDef[l])}</td></tr>`;
+  vt('tPEvar',D.varPE,'varPE','PE');vt('tFvar',D.varF,'varF','PRFV');
+  $('tPar').innerHTML=`<tr><th>Parâmetro</th><th class="num">%</th></tr><tr><td class="n">Margem mínima para PEDIDO APROVADO</td><td>${inp('par.aprov',D.par.aprov,1)}</td></tr><tr><td class="n">Margem mínima para PEDIDO ACEITÁVEL</td><td>${inp('par.aceit',D.par.aceit,1)}</td></tr><tr><td class="n">Rateio de despesas fixas (% do preço, opcional)</td><td>${inp('par.fixo',D.par.fixo,1)}</td></tr>`;
+  const C=D.cam;
+  $('tCam').innerHTML=`<tr><th>Parâmetro</th><th class="num">Valor</th></tr><tr><td class="n">Ocupação calculada por</td><td><select id="camBase" style="max-width:200px;margin-left:auto;display:block"><option value="valor"${C.base!=='litros'?' selected':''}>Valor da carga (R$)</option><option value="litros"${C.base==='litros'?' selected':''}>Litros de caixa</option></select></td></tr>`+[['Valor padrão por carga (R$)','cam.valorCarga',C.valorCarga],['Diesel S10 (R$/L)','cam.diesel',C.diesel],['Consumo médio (km/L)','cam.kml',C.kml,1],['Manutenção + pneus (R$/km)','cam.manut',C.manut],['Depreciação + seguro + licenciamento (R$/km)','cam.deprec',C.deprec],['Diária da equipe — motorista + ajudante, alimentação e pernoite (R$/dia)','cam.diaria',C.diaria],['Km rodados por dia','cam.kmdia',C.kmdia,0],['Capacidade por viagem — se calcular por litros (L)','cam.cap',C.cap,0]].map(r=>`<tr><td class="n">${r[0]}</td><td>${inp(r[1],r[2],r[3]??2)}</td></tr>`).join('');
+  $('tRev').innerHTML=`<tr><th>Ficha</th><th class="num">Revisão</th></tr><tr><td class="n">Polietileno</td><td><input data-dt="rev.PE" value="${esc(D.rev.PE)}" style="max-width:220px;text-align:left"></td></tr><tr><td class="n">Fibra (PRFV)</td><td><input data-dt="rev.PRFV" value="${esc(D.rev.PRFV)}" style="max-width:220px;text-align:left"></td></tr><tr><td class="n">Última alteração nesta aba</td><td class="num" id="edLbl">${esc(D.editado||'—')}</td></tr>`;
+  $('tReg').innerHTML=`<tr><th>Região</th><th class="num">Km (ida)</th><th class="num">Pedágios ida+volta (R$)</th><th class="num">Custo da viagem</th></tr>`+D.reg.map((r,i)=>`<tr><td class="n">${esc(r.n)}</td><td>${inp('reg.'+i+'.km',r.km,0)}</td><td>${inp('reg.'+i+'.ped',r.ped)}</td><td class="num" data-vg="${i}"></td></tr>`).join('');
+  $('tPE').innerHTML=`<tr><th>Produto</th><th class="num">PE (kg)</th><th class="num">Gás (kg)</th><th class="num">Adesivo (un)</th><th class="num">Preço tabela (R$)</th><th class="num">Custo produção</th><th class="num">Preço mín. (sem frete)</th></tr>`+D.pe.map((p,i)=>`<tr><td class="n">${esc(p.nome)}</td><td>${inp('pe.'+i+'.pe',p.pe)}</td><td>${inp('pe.'+i+'.gas',p.gas,3)}</td><td>${inp('pe.'+i+'.adesivo',p.adesivo,0)}</td><td>${inp('pe.'+i+'.preco',p.preco)}</td><td class="num" data-cp="${esc(p.id)}"></td><td class="num" data-mn="${esc(p.id)}"></td></tr>`).join('');
+  $('tF').innerHTML=`<tr><th>Produto</th><th class="num">Peso (kg)</th><th class="num">Manut. máquinas (R$)</th><th class="num">Preço tabela (R$)</th><th class="num">Matéria-prima</th><th class="num">Custo produção</th><th class="num">Preço mín. (sem frete)</th></tr>`+D.prfv.map((p,i)=>`<tr><td class="n">${esc(p.nome)}</td><td>${inp('prfv.'+i+'.peso',p.peso)}</td><td>${inp('prfv.'+i+'.maq',p.maq)}</td><td>${inp('prfv.'+i+'.preco',p.preco)}</td><td class="num" data-mp="${esc(p.id)}"></td><td class="num" data-cp="${esc(p.id)}"></td><td class="num" data-mn="${esc(p.id)}"></td></tr>`).join('');
+  setTimeout(renderComp,0);
+  $('recs').innerHTML=`<p class="sub" style="margin:12px 0 0">Receita de cada caixa (quantidade de insumo por unidade):</p>`+D.prfv.map((p,i)=>`<details><summary>${esc(p.nome)}</summary><div class="rec">${D.insF.map((x,k)=>`<label><span>${esc(x.n)}</span><input data-d="prfv.${i}.q.${k}" inputmode="decimal" value="${n2(p.q[k],p.q[k]<1?3:2)}"></label>`).join('')}</div></details>`).join('');
+  paintDados();
+}
+function renderComp(){const it=COMPRAS.itens||{};const ks=Object.keys(it);
+  $('cInfo').innerHTML=ks.length?`Dados da gestão de compras gerados em <b>${esc(COMPRAS.gerado_em)}</b> · ${ks.filter(usaC).length} de ${ks.length} insumos usando preço de compras.`:'Nenhum preço de compras carregado.';
+  const nome=k=>k.startsWith('PE:')?({pe:'Polietileno',gas:'Gás GLP',ades:'Adesivo MultCaixa'})[k.slice(3)]+' (PE)':k.slice(2)+' (PRFV)';
+  const man=k=>{const ks=keyPath(k).split('.');let o=D;ks.forEach(x=>o=o?.[x]);return num(o)};
+  $('tComp').innerHTML=`<tr><th>Insumo do simulador</th><th>Produto nas compras</th><th class="num">Ficha</th><th class="num">Compras</th><th class="num">Variação</th><th>Notas / período</th><th>Usar</th></tr>`+ks.map(k=>{const c=it[k],m=man(k),v=m?c.preco/m-1:0;
+    return`<tr><td class="n">${esc(nome(k))}</td><td>${esc(c.produto)}<div class="sub">${esc((c.fornecedores||[]).join(', '))}</div></td><td class="num">${brl(m)}</td><td class="num"><b>${brl(c.preco)}</b>/${esc(c.un)}</td><td class="num" style="color:var(--${v>0.005?'neg':v<-0.005?'pos':'mut'})">${v>0?'+':''}${pct(v)}</td><td>${c.notas} nota(s) · ${esc(c.periodo)}${c.criterio!=='mês atual + anterior'?' <span class="chip c-warn">sem compra recente</span>':''}${c.ignoradas?`<div class="sub">${c.ignoradas} lançamento(s) fora da faixa ignorado(s)</div>`:''}</td><td><input type="checkbox" data-uc="${esc(k)}" ${usaC(k)?'checked':''} style="width:22px;min-height:22px"></td></tr>`}).join('');
+  document.querySelectorAll('#v-dados [data-d]').forEach(e=>{e.style.opacity='';e.title=''});
+  ks.filter(usaC).forEach(k=>{const e=document.querySelector(`#v-dados [data-d="${keyPath(k)}"]`);if(e){e.style.opacity='.45';e.title='Em uso o preço da gestão de compras: '+brl(it[k].preco)}});
+}
+$('v-dados').addEventListener('change',e=>{if(e.target.id!=='camBase')return;D.cam.base=e.target.value;marcaEd();save();paintDados();paint()});
+$('tComp').addEventListener('change',e=>{const k=e.target.dataset.uc;if(!k)return;D.usarC[k]=e.target.checked;marcaEd();save();renderComp();paintDados();paint()});
+$('cImpBtn').onclick=()=>$('cImpFile').click();
+$('cImpFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const o=JSON.parse(await f.text());if(!o.itens)throw 0;COMPRAS=o;ls.set('mc_sim_compras_v1',o);renderComp();paintDados();paint();$('cMsg').textContent='Preços de compras importados ('+o.gerado_em+').'}catch(x){$('cMsg').textContent='Arquivo inválido.'}e.target.value=''};
+function paintDados(){
+  D.reg.forEach((r,i)=>{const v=viagem(i);const e=document.querySelector(`[data-vg="${i}"]`);if(e)e.innerHTML=`${brl(v.custo)}<div class="sub">${v.dias} dia(s) · ${D.cam.base==='litros'?brl(v.custo/Math.max(1,num(D.cam.cap))*1000)+'/mil L':pct(v.custo/Math.max(1,num(D.cam.valorCarga)))+' da carga cheia'}</div>`});
+  prods().forEach(p=>{const c=custo(p);const v=impPct(p.linha)+num(D.comDef[p.linha])/100+num(D.par.fixo)/100;
+    document.querySelectorAll(`[data-cp="${p.id}"]`).forEach(e=>e.textContent=brl(c.cp));document.querySelectorAll(`[data-mp="${p.id}"]`).forEach(e=>e.textContent=brl(c.mp));document.querySelectorAll(`[data-mn="${p.id}"]`).forEach(e=>e.textContent=brl(c.cp/(1-v)))});
+}
+$('v-dados').addEventListener('input',e=>{const pth=e.target.dataset.d;if(!pth)return;const ks=pth.split('.');let o=D;ks.slice(0,-1).forEach(k=>o=o[k]);o[ks.at(-1)]=num(e.target.value);marcaEd();save();paintDados();paint()});
+$('v-dados').addEventListener('change',e=>{const pth=e.target.dataset.dt;if(!pth)return;const ks=pth.split('.');D[ks[0]][ks[1]]=e.target.value;marcaEd();save()});
+function marcaEd(){D.editado=new Date().toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});const l=$('edLbl');if(l)l.textContent=D.editado}
+$('rstBtn').onclick=()=>{const b=$('rstBtn');if(b.dataset.c){D=base();save();renderDados();fillAdd();fillP();paint();b.textContent='Restaurar fichas técnicas';delete b.dataset.c;$('dMsg').textContent='Dados restaurados.'}else{b.dataset.c=1;b.textContent='Clique de novo para confirmar';setTimeout(()=>{if(b.dataset.c){delete b.dataset.c;b.textContent='Restaurar fichas técnicas'}},4000)}};
+let downloads=null;
+async function saveFile(name,blob,fallback){
+  if(downloads){try{await downloads.save({filename:name,data:blob});return 'ok'}catch(e){if(e&&/declin|cancel|abort/i.test(String(e.message||e)))return 'cancel'}}
+  try{fallback();return 'ok'}catch(e){return 'erro'}
+}
+$('expBtn').onclick=async()=>{const s=JSON.stringify(D,null,1);const blob=new Blob([s],{type:'application/json'});const r=await saveFile('dados_custo_multcaixa.json',blob,()=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='dados_custo_multcaixa.json';a.click()});$('dMsg').textContent=r==='ok'?'Arquivo exportado.':r==='cancel'?'Exportação cancelada.':'Não foi possível exportar aqui.'};
+$('impBtn').onclick=()=>$('impFile').click();
+$('impFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const o=JSON.parse(await f.text());if(!o.pe||!o.prfv||!o.insF)throw 0;D={...base(),...o};save();renderDados();fillAdd();fillP();paint();$('dMsg').textContent='Dados importados.'}catch(x){$('dMsg').textContent='Arquivo inválido.'}e.target.value=''};
+
+/* ---------- Abas ---------- */
+/* Senha da aba Dados: troque o hash abaixo para mudar a senha (hash vazio = sem senha) */
+const SENHA_HASH='dc318067';
+const hsh=t=>{let h=0x811c9dc5;for(const ch of 'mc|'+t){h^=ch.codePointAt(0);h=Math.imul(h,0x01000193)>>>0}return h.toString(16)};
+let liberado=!SENHA_HASH;
+$('mbar').onclick=()=>$('visor').scrollIntoView({behavior:'smooth',block:'start'});
+function aba(t){document.body.className=t==='sim'?'':'v'+t;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x.dataset.tab===t));$('v-sim').hidden=t!=='sim';$('v-ped').hidden=t!=='ped';if(t==='ped')renderPed();$('v-dados').hidden=!(t==='dados'&&liberado);$('v-lock').hidden=!(t==='dados'&&!liberado);if(t==='sim'){renderItens();paint()}if(t==='dados'&&!liberado)setTimeout(()=>$('lockPw').focus(),0)}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>aba(b.dataset.tab));
+$('lockForm').onsubmit=e=>{e.preventDefault();if(hsh($('lockPw').value)===SENHA_HASH){liberado=true;$('lockPw').value='';$('lockMsg').textContent='';aba('dados')}else{$('lockMsg').textContent='Senha incorreta.';$('lockPw').select()}};
+$('lockBtn').onclick=()=>{liberado=!SENHA_HASH;aba(liberado?'dados':'sim')};
+$('lockBtn').hidden=!SENHA_HASH;
+
+/* ---------- Relatório PDF ---------- */
+$('pdfBtn').onclick=async()=>{
+  const msg=$('pdfMsg');const {it,T}=calc();
+  if(!it.length){msg.textContent='Adicione itens antes de gerar o relatório.';return}
+  if(!window.jspdf){msg.textContent='Carregando gerador de PDF… tente de novo em alguns segundos.';return}
+  const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});const W=210;
+  const navy=[56,63,133];
+  doc.setFillColor(...navy);doc.rect(0,0,W,30,'F');
+  try{doc.addImage(LOGO,'JPEG',12,7,74,16)}catch(e){}
+  doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text('RELATÓRIO DE RESULTADO DO PEDIDO',W-12,14,{align:'right'});
+  doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text(`${P.id}  ·  ${new Date().toLocaleString('pt-BR')}`,W-12,21,{align:'right'});
+  doc.setTextColor(30,30,50);doc.setFontSize(10);
+  const info=[['Cliente',P.cliente||'—'],['Cidade / UF',P.cidade||'—'],['Vendedor',P.vendedor||'—'],['Pagamento',P.pagto||'—'],['Comissão',`PE ${n2(num(P.comPE),1)}% · Fibra ${n2(num(P.comF),1)}%`],['Frete',T.F.modo==='rs'?brl(T.F.total)+' (fixo)':T.F.modo==='fob'?'Sem frete (FOB)':`${brl(T.F.total)} (${pct(T.F.oc)} do caminhão)`],['Região',T.F.modo==='reg'?(D.reg[+P.regiao]?.n||'').split(' (')[0]:'—'],['Desconto geral',n2(num(P.desc),1)+'%'],['Custo financeiro',n2(num(P.fin),1)+'%']];
+  info.forEach((r,i)=>{const x=12+(i%2)*96,y=40+Math.floor(i/2)*6;doc.setFont('helvetica','bold');doc.text(r[0]+':',x,y);doc.setFont('helvetica','normal');doc.text(String(r[1]).slice(0,40),x+30,y)});
+  const c=T.res<0?[198,40,40]:T.st.c==='warn'?[178,106,0]:[14,122,69];
+  doc.setFillColor(...c);doc.roundedRect(12,72,W-24,22,3,3,'F');doc.setTextColor(255,255,255);
+  doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text(T.res<0?'PREJUÍZO':'LUCRO',18,81);doc.setFontSize(20);doc.text((T.res<0?'- ':'')+brl(Math.abs(T.res)),18,90);
+  doc.setFontSize(12);doc.text(T.st.t,W-18,81,{align:'right'});doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text(`Margem ${pct(T.mg)}  ·  Faturamento ${brl(T.rec)}`,W-18,89,{align:'right'});
+  doc.autoTable({startY:101,head:[['Produto','Qtd','Preço unit.','Total','Custo unit.','Preço mín.','Margem','Resultado']],
+    body:it.map(r=>[r.p.nome,String(r.x.q),brl(r.pr),brl(r.rec),brl(r.c.cp),brl(r.min),pct(r.mg),brl(r.res)]),
+    foot:[['Total',String(T.qtd),'',brl(T.rec),'','',pct(T.mg),brl(T.res)]],
+    styles:{fontSize:8.5,cellPadding:2},headStyles:{fillColor:navy},footStyles:{fillColor:[230,232,245],textColor:[20,20,50],fontStyle:'bold'},
+    columnStyles:{1:{halign:'right'},2:{halign:'right'},3:{halign:'right'},4:{halign:'right'},5:{halign:'right'},6:{halign:'right'},7:{halign:'right'}},
+    didParseCell:d=>{if(d.section==='body'&&(d.column.index===7||d.column.index===6)){const r=it[d.row.index];d.cell.styles.textColor=r.res<0?[198,40,40]:[14,122,69]}}});
+  let y=doc.lastAutoTable.finalY+8;
+  doc.setTextColor(30,30,50);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('Composição do faturamento',12,y);
+  doc.autoTable({startY:y+3,margin:{left:12},tableWidth:110,body:[['Faturamento',brl(T.rec),'100,0%'],['(-) Custo de produção (CMV)',brl(T.cmv),pct(T.cmv/T.rec)],['(-) Impostos',brl(T.imp),pct(T.imp/T.rec)],['(-) Comissão',brl(T.com),pct(T.com/T.rec)],['(-) Frete',brl(T.frete),pct(T.frete/T.rec)],['(-) Financeiro + despesas fixas',brl(T.fin+T.fixo),pct((T.fin+T.fixo)/T.rec)],['= Resultado',brl(T.res),pct(T.mg)]],
+    styles:{fontSize:9,cellPadding:1.8},columnStyles:{1:{halign:'right'},2:{halign:'right'}},theme:'striped',
+    didParseCell:d=>{if(d.row.index===6){d.cell.styles.fontStyle='bold';d.cell.styles.textColor=T.res<0?[198,40,40]:[14,122,69]}}});
+  y=doc.lastAutoTable.finalY+8;
+  doc.setFontSize(8);doc.setFont('helvetica','normal');doc.setTextColor(100,100,120);
+  doc.text(doc.splitTextToSize(`Resultado = margem de contribuição do pedido (faturamento - custo de produção - custos variáveis de venda). Critério: aprovado com margem >= ${n2(num(D.par.aprov),1)}%, aceitável >= ${n2(num(D.par.aceit),1)}%. Base de custos: ficha Polietileno ${D.rev.PE}; ficha PRFV ${D.rev.PRFV}; dados de custo ${D.editado?'alterados no simulador em '+D.editado:'sem alterações nas fichas'}${Object.keys(COMPRAS.itens||{}).some(usaC)?`; preços de insumos da gestão de compras de ${COMPRAS.gerado_em}`:''}.`,W-24),12,y);
+  doc.setDrawColor(...navy);doc.line(12,287,W-12,287);doc.text('MultCaixa · JL Indústria de Plásticos · Feira de Santana - BA',12,292);doc.text('Simulador de custo e resultado do pedido',W-12,292,{align:'right'});
+  const nome=`Relatorio_Pedido_${(P.cliente||P.id).replace(/[^\p{L}\p{N}]+/gu,'_')}.pdf`;
+  const r=await saveFile(nome,doc.output('blob'),()=>doc.save(nome));
+  msg.textContent=r==='ok'?'Relatório gerado.':r==='cancel'?'Download cancelado.':'Não foi possível baixar aqui.';
+};
+(async()=>{try{if(window.claude&&window.claude.use)downloads=await window.claude.use('downloads')}catch(e){}})();
+
+fillAdd();fillP();renderItens();paint();renderDados();
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+</body>
+</html>
