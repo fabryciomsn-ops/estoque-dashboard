@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MultCaixa · Sistemas</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#383f85">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MultCaixa">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;800&family=Inter:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{--navy:#383f85;--navy2:#2a2f6a;--gold:#c9a227;--bg:#f4f5fa;--ink:#151733;--mut:#5b5f80}
@@ -15,6 +24,7 @@ header h1{font:800 clamp(26px,4vw,38px)/1.1 "Inter Tight",sans-serif;margin:22px
 header p{margin:0;opacity:.8}
 main{max-width:1000px;width:100%;margin:-46px auto 40px;padding:0 max(5vw,16px);display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
 a.card{display:block;background:#fff;border:1px solid #dfe1ee;border-top:5px solid var(--gold);border-radius:14px;padding:24px;color:inherit;text-decoration:none;box-shadow:0 8px 24px rgba(30,35,90,.08);transition:transform .15s,box-shadow .15s}
+.inst{max-width:1000px;width:100%;margin:0 auto 30px;padding:0 max(5vw,16px)}.inst div{background:#fff;border:1px solid #dfe1ee;border-radius:14px;padding:18px 22px;color:var(--mut);font-size:14.5px}.inst b{color:var(--navy)}.inst button{background:var(--navy);color:#fff;border:0;border-radius:10px;padding:10px 18px;font:600 15px Inter,sans-serif;cursor:pointer;margin-top:10px}
 a.card:hover,a.card:focus-visible{transform:translateY(-3px);box-shadow:0 14px 30px rgba(30,35,90,.14);outline:none}
 .card h2{font:800 23px/1.15 "Inter Tight",sans-serif;margin:0 0 8px;color:var(--navy)}
 .card p{margin:0 0 16px;color:var(--mut)}
@@ -30,17 +40,24 @@ footer{margin-top:auto;text-align:center;color:var(--mut);font-size:13px;padding
   <p>Escolha o sistema que deseja abrir.</p>
 </header>
 <main>
-  <a class="card" href="gestao_compras.html">
+  <a class="card" href="compras/">
     <h2>Gestão de Compras</h2>
     <p>Fornecedores, faturamento, análise de produtos, fluxo de caixa e planejamento de compras.</p>
     <span>Abrir →</span>
   </a>
-  <a class="card" href="simulador.html">
+  <a class="card" href="simulador/">
     <h2>Simulador de Pedido</h2>
     <p>Custo e resultado do pedido por mix de caixas de polietileno e fibra, frete por região e relatório em PDF.</p>
     <span>Abrir →</span>
   </a>
 </main>
+<section class="inst"><div>
+  <b>Instalar como aplicativo no celular ou tablet</b><br>
+  Abra o sistema desejado (Compras ou Simulador) e instale cada um separado, com o seu ícone.<br>
+  <b>Android (Chrome):</b> menu ⋮ → <i>Instalar app</i> ou <i>Adicionar à tela inicial</i>.<br>
+  <b>iPhone/iPad (Safari):</b> botão Compartilhar → <i>Adicionar à Tela de Início</i>.<br>
+  <b>Computador (Chrome/Edge):</b> ícone de instalar na barra de endereço.
+</div></section>
 <footer>MultCaixa · JL Indústria de Plásticos · Feira de Santana - BA</footer>
 </body>
 </html>
